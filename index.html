@@ -521,12 +521,16 @@
                         const userH = user * chartHeight / top, modH = mod * chartHeight / top;
                         if (user) parts.push(`<rect x="${x}" y="${bottom-userH}" width="${step*.88}" height="${userH}" fill="${light}"/>`);
                         if (mod) parts.push(`<rect x="${x}" y="${bottom-userH-modH}" width="${step*.88}" height="${modH}" fill="${blue}"/>`);
-                        if (i % stride === 0) textAt(0, 0, label, 11, grey, `text-anchor="end" transform="translate(${x + step*.5},193) rotate(-45)"`);
+                        if (i % stride === 0) textAt(0, 0, label, 13, grey, `text-anchor="end" transform="translate(${x + step*.5},193) rotate(-45)"`);
                     });
                     const userPct = total ? Math.round(100 * users / total) : 0;
-                    for (const [x, color, label] of [[27, light, 'Utenti ' + userPct + '%'], [139, blue, 'Moderatori Poste ' + (total ? 100 - userPct : 0) + '%']]) {
+                    const legend = [
+                        { x: 34, color: light, label: 'Utenti', percent: userPct },
+                        { x: 145, color: blue, label: 'Moderatori Poste', percent: total ? 100 - userPct : 0 }
+                    ];
+                    for (const {x, color, label, percent} of legend) {
                         parts.push(`<circle cx="${x}" cy="242" r="4.6" fill="${color}"/>`);
-                        textAt(x + 10, 247, label, 14, blue, 'font-weight="600"');
+                        parts.push(`<text x="${x + 9}" y="247" font-size="14.5"><tspan fill="${blue}" font-weight="700">${label}</tspan><tspan dx="7" fill="${grey}" font-weight="400">${percent}%</tspan></text>`);
                     }
                     const cx = 169, cy = 370, radius = 83;
                     parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${!total ? '#E0E0E0' : users ? light : blue}" stroke-width="33"/>`);
