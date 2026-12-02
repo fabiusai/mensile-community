@@ -357,7 +357,7 @@
             let currentSheetName = null; 
             
             const targetSheets = ["Community Poste Italiane", "Community Postepay", "Community PosteMobile", "Temi trattati Poste Italiane FB"];
-            const chartColors = { user: '#c2d6fb', moderator: '#0146bc', text: '#666666', title: '#002b5c' };
+            const chartColors = { user: '#c2d6fb', moderator: '#EEDC00', text: '#666666', title: '#002b5c' };
 
             const slideSection = document.getElementById('slideSection');
             const preview = document.getElementById('slidePreview');
@@ -496,6 +496,7 @@
             }
 
             function communitySlide(panels) {
+                const yellow = chartColors.moderator;
                 const blue = '#0047BB', light = '#BFD7FD', grey = '#706F6F';
                 const parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1075" height="480" viewBox="0 0 1075 480" font-family="Avenir Next LT Pro, Avenir Next, Arial, sans-serif"><title>Commenti della community Facebook</title>'];
                 const textAt = (x, y, value, size, color, extra = '') =>
@@ -513,7 +514,7 @@
                         return;
                     }
                     const count = slideCount(total);
-                    textAt(1, 88, count, 34, '#EEDC00', `font-weight="900" stroke="${blue}" stroke-width="1.1" stroke-linejoin="round"`);
+                    textAt(1, 88, count, 34, blue, 'font-weight="700"');
                     // Reserve space for each numeral, decimal comma and suffix in the exported SVG.
                     const captionX = 9 + Array.from(count).reduce((width, char) =>
                         width + (char === ',' ? 9 : char === 'M' ? 32 : char === 'K' ? 25 : 21), 0);
@@ -547,14 +548,14 @@
                         const x = left + (i + 0.06) * step;
                         const userH = user * chartHeight / top, modH = mod * chartHeight / top;
                         if (user) parts.push(`<rect x="${x}" y="${bottom-userH}" width="${step*.88}" height="${userH}" fill="${light}"/>`);
-                        if (mod) parts.push(`<rect x="${x}" y="${bottom-userH-modH}" width="${step*.88}" height="${modH}" fill="${blue}"/>`);
+                        if (mod) parts.push(`<rect x="${x}" y="${bottom-userH-modH}" width="${step*.88}" height="${modH}" fill="${yellow}"/>`);
                         if (i % stride === 0) textAt(0, 0, label, 13, grey, `text-anchor="end" transform="translate(${x + step*.5},311) rotate(-45)"`);
                     });
                     const userPct = total ? Math.round(100 * users / total) : 0;
                     parts.push('<path d="M1 356H337" stroke="#E0E0E0"/>');
                     const legend = [
                         { y: 399, color: light, label: 'Utenti', value: users, percent: userPct },
-                        { y: 447, color: blue, label: 'Moderatori Poste', value: mods, percent: total ? 100 - userPct : 0 }
+                        { y: 447, color: yellow, label: 'Moderatori Poste', value: mods, percent: total ? 100 - userPct : 0 }
                     ];
                     for (const {y, color, label, value, percent} of legend) {
                         parts.push(`<circle cx="124" cy="${y-5}" r="4.8" fill="${color}"/>`);
@@ -563,11 +564,11 @@
                         textAt(137, y + 17, slideCount(value) + (value === 1 ? ' commento' : ' commenti'), 12, grey);
                     }
                     const cx = 54, cy = 417, radius = 41;
-                    parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${!total ? '#E0E0E0' : users ? light : blue}" stroke-width="14"/>`);
+                    parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${!total ? '#E0E0E0' : users ? light : yellow}" stroke-width="14"/>`);
                     if (users && mods) {
                         const angle = 2 * Math.PI * mods / total;
                         const endX = cx - radius * Math.sin(angle), endY = cy - radius * Math.cos(angle);
-                        parts.push(`<path d="M${cx} ${cy-radius} A${radius} ${radius} 0 ${mods > users ? 1 : 0} 0 ${endX} ${endY}" fill="none" stroke="${blue}" stroke-width="14"/>`);
+                        parts.push(`<path d="M${cx} ${cy-radius} A${radius} ${radius} 0 ${mods > users ? 1 : 0} 0 ${endX} ${endY}" fill="none" stroke="${yellow}" stroke-width="14"/>`);
                     }
                     parts.push('</g>');
                 });
@@ -959,7 +960,7 @@
                         offsetY: 0, 
                         fontSize: '20px', 
                         fontWeight: 700, 
-                        labels: { colors: chartColors.moderator },
+                        labels: { colors: '#0047BB' },
                         markers: { 
                             width: 18, 
                             height: 18, 
