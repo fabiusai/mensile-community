@@ -466,21 +466,33 @@
                 const days = [];
                 for (const row of rows.slice(header + 1)) {
                     const value = row[0];
-                    let label;
+                    let label, year;
                     if (typeof value === 'number') {
                         const date = XLSX.SSF.parse_date_code(value, { date1904: !!workbook?.Workbook?.WBProps?.date1904 });
+                        if (date) year = date.y;
                         if (date) label = [date.d, date.m].map(v => String(v).padStart(2, '0')).join('/');
                     } else if (value instanceof Date) {
+                        year = value.getFullYear();
                         label = value.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
                     } else if (typeof value === 'string') {
                         const it = /^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(value.trim());
                         const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value.trim());
+                        year = it ? Number(value.trim().slice(-4)) : iso ? Number(iso[1]) : null;
                         if (it) label = it[1].padStart(2, '0') + '/' + it[2].padStart(2, '0');
                         else if (iso) label = iso[3] + '/' + iso[2];
                     }
-                    if (label) days.push({ label, user: Number(row[userColumn]) || 0, mod: Number(row[modColumn]) || 0 });
+                    if (label) days.push({ label, year, user: Number(row[userColumn]) || 0, mod: Number(row[modColumn]) || 0 });
                 }
                 return days;
+            }
+
+            function slideCount(value) {
+                if (value < 1000) return String(value);
+                const millions = value >= 1000000;
+                const digits = millions ? 2 : 1;
+                return (value / (millions ? 1000000 : 1000)).toLocaleString('it-IT', {
+                    minimumFractionDigits: digits, maximumFractionDigits: digits
+                }) + (millions ? 'M' : 'K');
             }
 
             function communitySlide(panels) {
@@ -493,51 +505,65 @@
                     const users = days.reduce((sum, d) => sum + d.user, 0);
                     const mods = days.reduce((sum, d) => sum + d.mod, 0);
                     const total = users + mods;
-                    textAt(0, 20, name, 18, blue, 'font-weight="700"');
-                    if (days.length) {
-                        const count = total >= 1000000 ? (total / 1000000).toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2}) + 'M' :
-                            total >= 1000 ? (total / 1000).toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2}) + 'K' : total;
-                        textAt(338, 20, 'Totale commenti ' + count, 14, '#3C3C3B', 'text-anchor="end"');
-                    }
-                    parts.push(`<path d="M0 29H338" stroke="${blue}" fill="none"/>`);
+                    textAt(1, 25, name, 23, blue, 'font-weight="700"');
+                    parts.push(`<path d="M1 38H337" stroke="${blue}" stroke-width="1.3"/>`);
                     if (!days.length) {
                         textAt(169, 180, 'Dati non disponibili', 14, grey, 'text-anchor="middle"');
                         parts.push('</g>');
                         return;
                     }
-                    const peak = Math.max(1, ...days.map(d => d.user + d.mod));
+                    textAt(1, 88, slideCount(total), 34, blue, 'font-weight="600"');
+                    textAt(337, 88, 'commenti totali', 15, grey, 'text-anchor="end"');
+                    const first = days[0], last = days[days.length - 1];
+                    const month = Number(first.label.slice(3));
+                    const period = first.year === last.year && month === Number(last.label.slice(3))
+                        ? new Date(first.year, month - 1, 1).toLocaleDateString('it-IT', {month:'long', year:'numeric'})
+                        : first.label + ' – ' + last.label;
+                    textAt(1, 132, period.charAt(0).toUpperCase() + period.slice(1), 14, '#3C3C3B', 'font-weight="600"');
+                    const peak = Math.max(...days.map(d => d.user + d.mod));
+                    const peakDays = days.filter(d => d.user + d.mod === peak);
+                    if (peak) {
+                        const when = peakDays.length === 1 ? peakDays[0].label : peakDays.length + ' giorni';
+                        textAt(337, 132, 'Picco ' + slideCount(peak) + ' · ' + when, 13, grey, 'text-anchor="end"');
+                    }
                     const rough = Math.max(1, peak / 4);
                     const unit = 10 ** Math.floor(Math.log10(rough));
                     const tick = [1, 2, 5, 10].find(n => n * unit >= rough) * unit;
-                    const top = Math.ceil(peak / tick) * tick;
-                    const bottom = 181, chartHeight = 139;
+                    const top = Math.max(1, Math.ceil(peak / tick)) * tick;
+                    const bottom = 298, chartHeight = 140;
+                    const left = Math.max(32, slideCount(top).length * 8 + 7);
                     for (let value = 0; value <= top; value += tick) {
-                        textAt(30, bottom - value * chartHeight / top + 4, formatTotal(value), 11, grey, 'text-anchor="end"');
+                        const y = bottom - value * chartHeight / top;
+                        parts.push(`<path d="M${left} ${y}H337" stroke="#E0E0E0" stroke-width=".8"/>`);
+                        textAt(left-6, y + 4, slideCount(value), 12, grey, 'text-anchor="end"');
                     }
-                    const step = 302 / days.length;
+                    const step = (337 - left) / days.length;
                     const stride = Math.max(1, Math.ceil(days.length / 10));
                     days.forEach(({label, user, mod}, i) => {
-                        const x = 35 + (i + 0.06) * step;
+                        const x = left + (i + 0.06) * step;
                         const userH = user * chartHeight / top, modH = mod * chartHeight / top;
                         if (user) parts.push(`<rect x="${x}" y="${bottom-userH}" width="${step*.88}" height="${userH}" fill="${light}"/>`);
                         if (mod) parts.push(`<rect x="${x}" y="${bottom-userH-modH}" width="${step*.88}" height="${modH}" fill="${blue}"/>`);
-                        if (i % stride === 0) textAt(0, 0, label, 13, grey, `text-anchor="end" transform="translate(${x + step*.5},193) rotate(-45)"`);
+                        if (i % stride === 0) textAt(0, 0, label, 13, grey, `text-anchor="end" transform="translate(${x + step*.5},311) rotate(-45)"`);
                     });
                     const userPct = total ? Math.round(100 * users / total) : 0;
+                    parts.push('<path d="M1 356H337" stroke="#E0E0E0"/>');
                     const legend = [
-                        { x: 34, color: light, label: 'Utenti', percent: userPct },
-                        { x: 145, color: blue, label: 'Moderatori Poste', percent: total ? 100 - userPct : 0 }
+                        { y: 399, color: light, label: 'Utenti', value: users, percent: userPct },
+                        { y: 447, color: blue, label: 'Moderatori Poste', value: mods, percent: total ? 100 - userPct : 0 }
                     ];
-                    for (const {x, color, label, percent} of legend) {
-                        parts.push(`<circle cx="${x}" cy="242" r="4.6" fill="${color}"/>`);
-                        parts.push(`<text x="${x + 9}" y="247" font-size="14.5"><tspan fill="${blue}" font-weight="700">${label}</tspan><tspan dx="7" fill="${grey}" font-weight="400">${percent}%</tspan></text>`);
+                    for (const {y, color, label, value, percent} of legend) {
+                        parts.push(`<circle cx="124" cy="${y-5}" r="4.8" fill="${color}"/>`);
+                        textAt(137, y, label, 15, blue, 'font-weight="700"');
+                        textAt(335, y, percent + '%', 16, grey, 'text-anchor="end"');
+                        textAt(137, y + 17, slideCount(value) + (value === 1 ? ' commento' : ' commenti'), 12, grey);
                     }
-                    const cx = 169, cy = 370, radius = 83;
-                    parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${!total ? '#E0E0E0' : users ? light : blue}" stroke-width="33"/>`);
+                    const cx = 54, cy = 417, radius = 41;
+                    parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${!total ? '#E0E0E0' : users ? light : blue}" stroke-width="14"/>`);
                     if (users && mods) {
                         const angle = 2 * Math.PI * mods / total;
                         const endX = cx - radius * Math.sin(angle), endY = cy - radius * Math.cos(angle);
-                        parts.push(`<path d="M${cx} ${cy-radius} A${radius} ${radius} 0 ${mods > users ? 1 : 0} 0 ${endX} ${endY}" fill="none" stroke="${blue}" stroke-width="33"/>`);
+                        parts.push(`<path d="M${cx} ${cy-radius} A${radius} ${radius} 0 ${mods > users ? 1 : 0} 0 ${endX} ${endY}" fill="none" stroke="${blue}" stroke-width="14"/>`);
                     }
                     parts.push('</g>');
                 });
