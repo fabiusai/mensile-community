@@ -512,8 +512,12 @@
                         parts.push('</g>');
                         return;
                     }
-                    textAt(1, 88, slideCount(total), 34, blue, 'font-weight="600"');
-                    textAt(337, 88, 'commenti totali', 15, grey, 'text-anchor="end"');
+                    const count = slideCount(total);
+                    textAt(1, 88, count, 34, '#EEDC00', `font-weight="900" stroke="${blue}" stroke-width="1.1" stroke-linejoin="round"`);
+                    // Reserve space for each numeral, decimal comma and suffix in the exported SVG.
+                    const captionX = 9 + Array.from(count).reduce((width, char) =>
+                        width + (char === ',' ? 9 : char === 'M' ? 32 : char === 'K' ? 25 : 21), 0);
+                    textAt(captionX, 88, 'commenti totali', 15, grey);
                     const first = days[0], last = days[days.length - 1];
                     const month = Number(first.label.slice(3));
                     const period = first.year === last.year && month === Number(last.label.slice(3))
