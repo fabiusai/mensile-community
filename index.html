@@ -58,6 +58,18 @@
             box-shadow: none;
         }
 
+        .slide-actions { display: flex; gap: 12px; align-items: stretch; }
+        #showPeak { background: var(--brand-yellow); color: var(--brand-dark-blue); gap: 10px; }
+        #showPeak[aria-pressed="false"] { background: white; border-color: var(--brand-blue); }
+        #peakState { background: var(--brand-dark-blue); color: white; border-radius: 1em; padding: 2px 8px; font-size: 12px; }
+        #showPeak:focus-visible { outline: 3px solid var(--brand-blue); outline-offset: 3px; }
+        @media (max-width: 600px) {
+            .slide-actions { width: 100%; gap: 8px; }
+            .slide-actions .btn { padding: 10px 6px; font-size: 12px; letter-spacing: normal; }
+            #showPeak { flex-direction: column; gap: 4px; min-width: 30%; }
+            #saveSlide { flex: 1; }
+        }
+
         .btn-primary {
             background-color: var(--brand-blue);
             color: white;
@@ -188,11 +200,10 @@
         <section id="slideSection" class="content-section bg-white rounded-lg shadow-lg p-6 md:p-8">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
                 <h2 class="text-2xl font-bold">Community Facebook</h2>
-                <div class="flex flex-wrap items-center gap-4">
-                    <label class="inline-flex items-center gap-2 cursor-pointer">
-                        <input id="showPeak" type="checkbox" class="w-4 h-4 accent-blue-700" checked>
-                        Mostra etichetta del picco
-                    </label>
+                <div class="slide-actions">
+                    <button id="showPeak" type="button" class="btn" aria-pressed="true" aria-label="Mostra etichetta del picco" title="Mostra o nascondi l’etichetta del picco">
+                        Picco <span id="peakState" aria-hidden="true">ON</span>
+                    </button>
                     <button id="saveSlide" class="btn btn-primary">Scarica SVG per PowerPoint</button>
                 </div>
             </div>
@@ -372,10 +383,15 @@
             let slideSvg = '';
             function renderSlide() {
                 if (!slidePanels.length) return;
-                slideSvg = communitySlide(slidePanels, showPeak.checked);
+                slideSvg = communitySlide(slidePanels, showPeak.getAttribute('aria-pressed') === 'true');
                 preview.innerHTML = slideSvg;
             }
-            showPeak.addEventListener('change', renderSlide);
+            showPeak.addEventListener('click', () => {
+                const enabled = showPeak.getAttribute('aria-pressed') !== 'true';
+                showPeak.setAttribute('aria-pressed', String(enabled));
+                document.getElementById('peakState').textContent = enabled ? 'ON' : 'OFF';
+                renderSlide();
+            });
             document.getElementById('saveSlide').addEventListener('click', () => {
                 if (slideSvg) saveAs(new Blob([slideSvg], {type:'image/svg+xml;charset=utf-8'}), 'Community-Facebook.svg');
             });
