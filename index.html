@@ -549,12 +549,6 @@
                     const captionX = 9 + Array.from(count).reduce((width, char) =>
                         width + (char === ',' ? 9 : char === 'M' ? 32 : char === 'K' ? 25 : 21), 0);
                     textAt(captionX, 88, 'commenti totali', 15, grey);
-                    const first = days[0], last = days[days.length - 1];
-                    const month = Number(first.label.slice(3));
-                    const period = first.year === last.year && month === Number(last.label.slice(3))
-                        ? new Date(first.year, month - 1, 1).toLocaleDateString('it-IT', {month:'long', year:'numeric'})
-                        : first.label + ' – ' + last.label;
-                    textAt(1, 132, period.charAt(0).toUpperCase() + period.slice(1), 14, '#3C3C3B', 'font-weight="600"');
                     const peak = Math.max(...days.map(d => d.user + d.mod));
                     if (includePeak && peak) {
                         const peakDays = days.filter(d => d.user + d.mod === peak);
